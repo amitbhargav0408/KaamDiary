@@ -1,0 +1,13 @@
+{
+  "name": "kaamdiary",
+  "version": "1.0.0",
+  "description": "Voice-first work diary for daily-wage workers (Hindi / Hinglish / Gujarati), speech-to-text by Wispr Flow",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
