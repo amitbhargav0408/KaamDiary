@@ -1,0 +1,729 @@
+<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>html,body{margin:0}</style></head><body>
+<title>KaamDiary</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&family=Mukta+Vaani:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<style>
+/* VOICE everyday: a worker's tool, loud and warm, readable in sunlight
+   IDEA the thekedaar's paper slip turned into a talking pocket diary
+   PICTURE the giant red mic on home, the big rupee hisaab tiles on Hisaab
+   COLOUR white ground, warm orange brand, green for baki, red for advance and mic
+   TYPE Mukta 800 + Mukta / Mukta Vaani (Latin, Devanagari, Gujarati)
+   LAYOUT one phone column (max 480px) centred; header, mic, 3 cards, today strip, bottom nav */
+:root{--bg:#fff;--page:#fbe6d4;--ink:#241a13;--mute:#6e5a4c;--surf:#fff3e8;--surf2:#ffe2c8;--line:#f2d3b8;--brand:#e8590c;--brandInk:#fff;--ok:#15803d;--okInk:#fff;--okbg:#e6f5ea;--bad:#d42a2a;--badbg:#fde9e9;--warn:#f5b400;--warnInk:#2e2100;--micDeep:#9b1c1c}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1b140f;--page:#100b08;--ink:#fbf2ea;--mute:#c9b2a0;--surf:#2a1e16;--surf2:#3b2a1d;--line:#4a3629;--brand:#ff8a3d;--brandInk:#1b140f;--ok:#4ade80;--okInk:#0d2416;--okbg:#14301f;--bad:#ff6b6b;--badbg:#3a1818;--warn:#facc15;--warnInk:#2a2000;--micDeep:#7a1414}}
+:root[data-theme=dark]{--bg:#1b140f;--page:#100b08;--ink:#fbf2ea;--mute:#c9b2a0;--surf:#2a1e16;--surf2:#3b2a1d;--line:#4a3629;--brand:#ff8a3d;--brandInk:#1b140f;--ok:#4ade80;--okInk:#0d2416;--okbg:#14301f;--bad:#ff6b6b;--badbg:#3a1818;--warn:#facc15;--warnInk:#2a2000;--micDeep:#7a1414}
+html,body{height:100%}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:19px/1.4 'Mukta','Mukta Vaani',system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+#root{min-height:100%}
+.app{max-width:480px;margin:0 auto;min-height:100vh;min-height:100svh;background:var(--bg);display:flex;flex-direction:column;position:relative}
+.pad{padding-left:max(min(5vw,22px),16px,env(safe-area-inset-left,0px));padding-right:max(min(5vw,22px),16px,env(safe-area-inset-right,0px))}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--surf);border:2px solid var(--line);border-radius:999px;padding:4px;gap:4px}
+.seg button{min-height:46px;border-radius:999px;font-weight:700;font-size:18px;color:var(--mute)}
+.seg .on{background:var(--brand);color:var(--brandInk)}
+.btn{min-height:64px;border-radius:18px;font-weight:800;font-size:21px;display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 16px;line-height:1.1;text-align:center;transition:transform .08s}
+.btn:active{transform:scale(.97)}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.b-ok{background:var(--ok);color:var(--okInk)}
+.b-warn{background:var(--warn);color:var(--warnInk)}
+.b-brand{background:var(--brand);color:var(--brandInk)}
+.b-bad{background:var(--bad);color:#fff}
+.b-ghost{background:var(--surf);color:var(--ink);border:2px solid var(--line)}
+.mic{width:clamp(150px,44vw,192px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 36% 30%,#ff6a5c,#d42a2a 62%);color:#fff;position:relative;box-shadow:0 9px 0 var(--micDeep);display:grid;place-items:center;transition:transform .08s,box-shadow .08s}
+.mic:active{transform:translateY(6px);box-shadow:0 3px 0 var(--micDeep)}
+.mic::before,.mic::after{content:'';position:absolute;inset:-8px;border-radius:50%;border:4px solid #e0403a;opacity:0;animation:ring 2.2s ease-out infinite;pointer-events:none}
+.mic::after{animation-delay:1.1s}
+.mic.on::before,.mic.on::after{animation-duration:1s;border-color:#ff7b6b}
+.mic.sm{width:72px;box-shadow:0 5px 0 var(--micDeep)}
+.mic.sm::before,.mic.sm::after{inset:-5px;border-width:3px}
+@keyframes ring{0%{transform:scale(.92);opacity:.7}100%{transform:scale(1.4);opacity:0}}
+@media (prefers-reduced-motion:reduce){.mic::before,.mic::after{animation:none}}
+.act{background:var(--surf);border:2px solid var(--line);border-radius:20px;min-height:122px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-weight:800;font-size:18px;line-height:1.1;text-align:center;padding:10px 6px;color:var(--ink)}
+.act:active{transform:scale(.97)}
+.dot{width:48px;height:48px;border-radius:50%;display:grid;place-items:center}
+.card{background:var(--surf);border:2px solid var(--line);border-radius:22px}
+.tile{background:var(--surf);border-radius:20px;padding:14px 16px}
+.num{font-size:clamp(34px,10vw,46px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap}
+.lbl{font-size:18px;font-weight:600;color:var(--mute)}
+.bub{border-radius:20px;padding:10px 14px;font-size:19px;line-height:1.35}
+.me{background:var(--surf2);margin-left:auto;border-bottom-right-radius:6px;max-width:88%}
+.app-say{background:var(--surf);border:2px solid var(--line);border-bottom-left-radius:6px;max-width:92%}
+.nav{position:sticky;bottom:0;background:var(--bg);border-top:2px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom,0px);z-index:20;margin-top:auto}
+.nav button{min-height:70px;font-weight:700;font-size:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--mute);position:relative}
+.nav .cur{color:var(--brand)}
+.nav .cur::before{content:'';position:absolute;top:-2px;left:22%;right:22%;height:4px;border-radius:0 0 4px 4px;background:var(--brand)}
+.scrim{position:fixed;inset:0;background:rgba(25,12,4,.5);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:480px;border-radius:28px 28px 0 0;padding:22px max(16px,env(safe-area-inset-left,0px)) calc(22px + env(safe-area-inset-bottom,0px));max-height:90vh;overflow:auto}
+.grab{width:56px;height:6px;border-radius:6px;background:var(--line);margin:-8px auto 14px}
+.huge{min-height:96px;font-size:30px;border-radius:22px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:2px dashed var(--line)}
+.row:last-child{border-bottom:0}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 12px;font-size:18px;font-weight:700;white-space:nowrap}
+.c-bad{background:var(--badbg);color:var(--bad)}
+.c-ok{background:var(--okbg);color:var(--ok)}
+.c-brand{background:var(--surf2);color:var(--ink)}
+.step{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;align-items:center;gap:10px}
+.step button{height:64px;border-radius:18px;background:var(--surf2);color:var(--ink);display:grid;place-items:center}
+.step .v{text-align:center;font-size:26px;font-weight:800;line-height:1.1;white-space:nowrap}
+.toast{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:60;background:var(--ok);color:var(--okInk);font-weight:800;border-radius:999px;padding:10px 20px;display:flex;gap:8px;align-items:center;font-size:19px;white-space:nowrap}
+.fab{position:fixed;z-index:30;bottom:calc(88px + env(safe-area-inset-bottom,0px));right:max(16px,calc(50vw - 224px));display:flex;flex-direction:column;align-items:center;gap:8px}
+.money{white-space:nowrap;font-variant-numeric:tabular-nums}
+.t-ok{color:var(--ok)}.t-bad{color:var(--bad)}.t-brand{color:var(--brand)}.t-mute{color:var(--mute)}
+</style>
+
+<div id="root"><p style="padding:24px;font-size:20px">KaamDiary khul raha hai…</p></div>
+
+<script>
+(function(){
+const {useState,useEffect,useRef} = React;
+const html = htm.bind(React.createElement);
+const LS='kaamdiary.v1', WAGE=600, OTR=75, STD=9;
+
+/* ---------- dates & money ---------- */
+const pad2=n=>String(n).padStart(2,'0');
+const dkey=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+const addDays=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+n);return d};
+const TODAY=()=>dkey(addDays(0));
+const fromKey=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d,12)};
+const money=n=>Math.round(n).toLocaleString('en-IN');
+const uid=()=>Math.random().toString(36).slice(2,9);
+
+/* ---------- words ---------- */
+const MONTHS={hing:['January','February','March','April','May','June','July','August','September','October','November','December'],
+ hi:['जनवरी','फ़रवरी','मार्च','अप्रैल','मई','जून','जुलाई','अगस्त','सितंबर','अक्टूबर','नवंबर','दिसंबर'],
+ gu:['જાન્યુઆરી','ફેબ્રુઆરી','માર્ચ','એપ્રિલ','મે','જૂન','જુલાઈ','ઓગસ્ટ','સપ્ટેમ્બર','ઓક્ટોબર','નવેમ્બર','ડિસેમ્બર']};
+const WEEK={hing:['Ravivaar','Somvaar','Mangalvaar','Budhvaar','Guruvaar','Shukravaar','Shanivaar'],
+ hi:['रविवार','सोमवार','मंगलवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'],
+ gu:['રવિવાર','સોમવાર','મંગળવાર','બુધવાર','ગુરુવાર','શુક્રવાર','શનિવાર']};
+const T={
+ hing:{name:'Ramesh',init:'R',micIdle:'Mic dabao aur bolo',micOn:'Bolo - Sun raha hoon...',kaam:'Kaam Likho',adv:'Advance',hisaab:'Hisaab Dekho',navHome:'Aaj',navHisaab:'Hisaab',navHist:'Sab Din',today:'Aaj',kal:'Kal',hrs:'ghante',din:'Din',ghante:'Ghante',kamai:'Kamai',baki:'Baki',advance:'Advance',paid:'Mazdoori mili',mazdoori:'Mazdoori',notYet:'abhi likha nahi',yesSave:'Haan, Save Karo',change:'Badlo',sunao:'Poora Hisaab Sunao',last7:'Pichhle 7 din',date:'Tareekh',time:'Samay',ot:'Overtime',site:'Site',savedOff:'Saved Offline',offline:'Offline',demo:'Demo Voice',recTitle:'Aaj ka kaam',recHint:'Bolo: "Aaj 9 se 6 kaam kiya"',orTap:'ya ek button dabao',confirmTitle:'Sahi hai?',morning:'subah',noon:'dopahar',evening:'shaam',night:'raat',baje:'baje',nextDay:'(agle din)',yes:'Haan',no:'Nahi',save:'Save Karo',back:'Wapas',del:'Hatao',delSure:'Pakka hatao?',start:'Aaya',end:'Gaya',noWork:'Is din kaam nahi',addWork:'Kaam jodo',calc:'Hisaab kaise bana',month:'Is mahine',minus:'kam',already:'Aaj likha hai',orSay:'Ya bolo',reset:'Demo data wapas lao',demoTitle:'Demo: ek line dabao, app sunega',chup:'(Chup - koi awaaz nahi)',edit:'Badlo',ruleLine:'Rate: ₹600 roz, overtime ₹75 ghanta',dayEarn:'din ki kamai',micThink:'Samajh raha hoon...',loading:'model aa raha hai'},
+ hi:{name:'रमेश',init:'र',micIdle:'माइक दबाओ और बोलो',micOn:'बोलो - सुन रहा हूँ...',kaam:'काम लिखो',adv:'एडवांस',hisaab:'हिसाब देखो',navHome:'आज',navHisaab:'हिसाब',navHist:'सब दिन',today:'आज',kal:'कल',hrs:'घंटे',din:'दिन',ghante:'घंटे',kamai:'कमाई',baki:'बाकी',advance:'एडवांस',paid:'मज़दूरी मिली',mazdoori:'मज़दूरी',notYet:'अभी लिखा नहीं',yesSave:'हाँ, सेव करो',change:'बदलो',sunao:'पूरा हिसाब सुनाओ',last7:'पिछले 7 दिन',date:'तारीख',time:'समय',ot:'ओवरटाइम',site:'साइट',savedOff:'ऑफ़लाइन सेव',offline:'ऑफ़लाइन',demo:'डेमो आवाज़',recTitle:'आज का काम',recHint:'बोलो: "आज 9 से 6 काम किया"',orTap:'या एक बटन दबाओ',confirmTitle:'सही है?',morning:'सुबह',noon:'दोपहर',evening:'शाम',night:'रात',baje:'बजे',nextDay:'(अगले दिन)',yes:'हाँ',no:'नहीं',save:'सेव करो',back:'वापस',del:'हटाओ',delSure:'पक्का हटाओ?',start:'आया',end:'गया',noWork:'इस दिन काम नहीं',addWork:'काम जोड़ो',calc:'हिसाब कैसे बना',month:'इस महीने',minus:'कम',already:'आज लिखा है',orSay:'या बोलो',reset:'डेमो डेटा वापस लाओ',demoTitle:'डेमो: एक लाइन दबाओ, ऐप सुनेगा',chup:'(चुप - कोई आवाज़ नहीं)',edit:'बदलो',ruleLine:'रेट: ₹600 रोज़, ओवरटाइम ₹75 घंटा',dayEarn:'दिन की कमाई',micThink:'समझ रहा हूँ...',loading:'मॉडल आ रहा है'},
+ gu:{name:'રમેશ',init:'ર',micIdle:'માઇક દબાવો અને બોલો',micOn:'બોલો - સાંભળું છું...',kaam:'કામ લખો',adv:'ઉપાડ',hisaab:'હિસાબ જુઓ',navHome:'આજે',navHisaab:'હિસાબ',navHist:'બધા દિવસ',today:'આજે',kal:'ગઈકાલે',hrs:'કલાક',din:'દિવસ',ghante:'કલાક',kamai:'કમાણી',baki:'બાકી',advance:'ઉપાડ',paid:'મજૂરી મળી',mazdoori:'મજૂરી',notYet:'હજી લખ્યું નથી',yesSave:'હા, સેવ કરો',change:'બદલો',sunao:'આખો હિસાબ સંભળાવો',last7:'છેલ્લા 7 દિવસ',date:'તારીખ',time:'સમય',ot:'ઓવરટાઈમ',site:'સાઇટ',savedOff:'ઓફલાઇન સેવ',offline:'ઓફલાઇન',demo:'ડેમો અવાજ',recTitle:'આજનું કામ',recHint:'બોલો: "આજે 9 થી 6 કામ કર્યું"',orTap:'અથવા એક બટન દબાવો',confirmTitle:'બરાબર છે?',morning:'સવારે',noon:'બપોરે',evening:'સાંજે',night:'રાત્રે',baje:'વાગ્યે',nextDay:'(બીજા દિવસે)',yes:'હા',no:'ના',save:'સેવ કરો',back:'પાછા',del:'કાઢી નાખો',delSure:'પાકું કાઢવું?',start:'આવ્યો',end:'ગયો',noWork:'આ દિવસે કામ નથી',addWork:'કામ ઉમેરો',calc:'હિસાબ કેવી રીતે બન્યો',month:'આ મહિને',minus:'ઓછું',already:'આજે લખ્યું છે',orSay:'અથવા બોલો',reset:'ડેમો ડેટા પાછો લાવો',demoTitle:'ડેમો: એક લાઇન દબાવો, એપ સાંભળશે',chup:'(ચૂપ - કોઈ અવાજ નહીં)',edit:'બદલો',ruleLine:'રેટ: ₹600 રોજ, ઓવરટાઈમ ₹75 કલાક',dayEarn:'દિવસની કમાણી',micThink:'સમજી રહ્યો છું...',loading:'મોડલ આવી રહ્યું છે'}
+};
+const fH=(n,L)=>{n=Math.round(n*2)/2;if(n%1===0)return String(n);const f=Math.floor(n);return f===0?'½':({hing:'saadhe ',hi:'साढ़े ',gu:'સાડા '}[L])+f};
+const dH=n=>{n=Math.round(n*2)/2;return n%1===0?String(n):Math.floor(n)+'½'};
+const S={
+ hing:{greet:()=>'Namaste Ramesh, aaj ka kaam likh dun?',askTimes:()=>'Kitne baje se kitne baje tak?',
+  confirm:(dw,s,e,h,ot,m)=>`Samajh gaya. ${dw}, ${s} se ${e}, ${h} ghante${ot?`, ${ot} ghanta overtime`:''}${m?`, ${m.kind==='payment'?'mazdoori':'advance'} ${money(m.amount)}`:''}. Theek hai?`,
+  saved:(b,m)=>`Aaj ka kaam${m?` aur ${m.kind==='payment'?'mazdoori':'advance'} ${money(m.amount)}`:''} save ho gaya. Ab baki ${money(b)} hai.`,
+  advSaved:(a,b)=>`Advance ${money(a)} likh diya. Ab baki ${money(b)} hai.`,paySaved:(a,b)=>`Mazdoori ${money(a)} mili, likh diya. Ab baki ${money(b)} hai.`,
+  kind:()=>'Ye advance tha ya poori mazdoori?',low:(a,b)=>`Maine ${money(a)} suna, sahi hai ya ${money(b)} tha?`,amb:(a,b)=>`${a[0].toUpperCase()+a.slice(1)} ya ${b}?`,
+  summary:(t,h)=>`Is mahine: ${t.days} din kaam, ${h} ghante, kamai ${money(t.earned)}, advance ${money(t.adv)}, baki ${money(t.baki)}.`,
+  corr:(d,o,n)=>`${d} ko ${o} se badal kar ${n} kar dun?`,done:()=>'Ho gaya.',finish:()=>'Aaj ka hisaab save ho gaya.',noSpeech:()=>'Awaaz nahi aayi, dobara bolo.',
+  unk:()=>'Samjha nahi. Aise bolo: aaj 9 se 6 kaam kiya.',ok:()=>'Theek hai, kuch nahi badla.',noEntry:d=>`${d} ka kaam likha nahi hai.`,askAmt:()=>'Kitna advance mila?',
+  noMic:()=>'Is phone par mic nahi chal raha. Demo Voice se chala ke dekho.',again:()=>'Ek baar aur mic dabao.',edited:()=>'Badal diya. Save dabao.'},
+ hi:{greet:()=>'नमस्ते रमेश, आज का काम लिख दूँ?',askTimes:()=>'कितने बजे से कितने बजे तक?',
+  confirm:(dw,s,e,h,ot,m)=>`समझ गया। ${dw}, ${s} से ${e}, ${h} घंटे${ot?`, ${ot} घंटा ओवरटाइम`:''}${m?`, ${m.kind==='payment'?'मज़दूरी':'एडवांस'} ${money(m.amount)}`:''}। ठीक है?`,
+  saved:(b,m)=>`आज का काम${m?` और ${m.kind==='payment'?'मज़दूरी':'एडवांस'} ${money(m.amount)}`:''} सेव हो गया। अब बाकी ${money(b)} है।`,
+  advSaved:(a,b)=>`एडवांस ${money(a)} लिख दिया। अब बाकी ${money(b)} है।`,paySaved:(a,b)=>`मज़दूरी ${money(a)} मिली, लिख दिया। अब बाकी ${money(b)} है।`,
+  kind:()=>'ये एडवांस था या पूरी मज़दूरी?',low:(a,b)=>`मैंने ${money(a)} सुना, सही है या ${money(b)} था?`,amb:(a,b)=>`${a} या ${b}?`,
+  summary:(t,h)=>`इस महीने: ${t.days} दिन काम, ${h} घंटे, कमाई ${money(t.earned)}, एडवांस ${money(t.adv)}, बाकी ${money(t.baki)}।`,
+  corr:(d,o,n)=>`${d} को ${o} से बदल कर ${n} कर दूँ?`,done:()=>'हो गया।',finish:()=>'आज का हिसाब सेव हो गया।',noSpeech:()=>'आवाज़ नहीं आई, दोबारा बोलो।',
+  unk:()=>'समझा नहीं। ऐसे बोलो: आज 9 से 6 काम किया।',ok:()=>'ठीक है, कुछ नहीं बदला।',noEntry:d=>`${d} का काम लिखा नहीं है।`,askAmt:()=>'कितना एडवांस मिला?',
+  noMic:()=>'इस फ़ोन पर माइक नहीं चल रहा। डेमो आवाज़ से चला के देखो।',again:()=>'एक बार और माइक दबाओ।',edited:()=>'बदल दिया। सेव दबाओ।'},
+ gu:{greet:()=>'નમસ્તે રમેશ, આજનું કામ લખી દઉં?',askTimes:()=>'કેટલા વાગ્યાથી કેટલા વાગ્યા સુધી?',
+  confirm:(dw,s,e,h,ot,m)=>`સમજાઈ ગયું. ${dw}, ${s} થી ${e}, ${h} કલાક${ot?`, ${ot} કલાક ઓવરટાઈમ`:''}${m?`, ${m.kind==='payment'?'મજૂરી':'ઉપાડ'} ${money(m.amount)}`:''}. બરાબર છે?`,
+  saved:(b,m)=>`આજનું કામ${m?` અને ${m.kind==='payment'?'મજૂરી':'ઉપાડ'} ${money(m.amount)}`:''} સેવ થઈ ગયું. હવે બાકી ${money(b)} છે.`,
+  advSaved:(a,b)=>`ઉપાડ ${money(a)} લખી દીધો. હવે બાકી ${money(b)} છે.`,paySaved:(a,b)=>`મજૂરી ${money(a)} મળી, લખી દીધું. હવે બાકી ${money(b)} છે.`,
+  kind:()=>'આ ઉપાડ હતો કે પૂરી મજૂરી?',low:(a,b)=>`મેં ${money(a)} સાંભળ્યું, સાચું છે કે ${money(b)} હતું?`,amb:(a,b)=>`${a} કે ${b}?`,
+  summary:(t,h)=>`આ મહિને: ${t.days} દિવસ કામ, ${h} કલાક, કમાણી ${money(t.earned)}, ઉપાડ ${money(t.adv)}, બાકી ${money(t.baki)}.`,
+  corr:(d,o,n)=>`${d} ${o} ને બદલે ${n} કરી દઉં?`,done:()=>'થઈ ગયું.',finish:()=>'આજનો હિસાબ સેવ થઈ ગયો.',noSpeech:()=>'અવાજ ન આવ્યો, ફરી બોલો.',
+  unk:()=>'સમજાયું નહીં. આમ બોલો: આજે 9 થી 6 કામ કર્યું.',ok:()=>'બરાબર, કંઈ બદલ્યું નથી.',noEntry:d=>`${d}નું કામ લખ્યું નથી.`,askAmt:()=>'કેટલો ઉપાડ મળ્યો?',
+  noMic:()=>'આ ફોન પર માઇક ચાલતું નથી. ડેમો અવાજથી ચલાવી જુઓ.',again:()=>'એક વાર ફરી માઇક દબાવો.',edited:()=>'બદલી દીધું. સેવ દબાવો.'}
+};
+
+/* ---------- time labels ---------- */
+const partOf=h=>{const x=((h%24)+24)%24;return x<5?'night':x<12?'morning':x<16?'noon':x<21.5?'evening':'night'};
+const h12=h=>{const x=((h%24)+24)%24;const hh=Math.floor(x),m=Math.round((x-hh)*60);let d=hh%12;if(d===0)d=12;return d+(m?':'+pad2(m):'')};
+const tShort=(h,L)=>T[L][partOf(h)]+' '+h12(h);
+const tLong=(h,L)=>tShort(h,L)+' '+T[L].baje+(h>=24?' '+T[L].nextDay:'');
+const dayLabel=(k,L)=>{if(k===TODAY())return T[L].today;if(k===dkey(addDays(-1)))return T[L].kal;const d=fromKey(k);return d.getDate()+' '+MONTHS[L][d.getMonth()]};
+const dateFull=(k,L)=>{const d=fromKey(k);return d.getDate()+' '+MONTHS[L][d.getMonth()]};
+const dayWord=(k,L)=>k===TODAY()?T[L].today+', '+dateFull(k,L):k===dkey(addDays(-1))?T[L].kal+', '+dateFull(k,L):dateFull(k,L);
+
+/* ---------- data ---------- */
+function seed(){
+ const A='Vapi GIDC, Plot 42',B='Daman Road site';
+ return [[-5,9,18,0,0,A],[-4,9,18,0,500,A],[-3,8,18,1,0,A],[-2,9,17,0,1000,B],[-1,9,18,0,0,B]].map(([o,s,e,ot,a,site])=>({id:uid(),date:dkey(addDays(o)),startTime:s,endTime:e,overtime:ot,otExplicit:false,site,dailyWage:WAGE,overtimeRate:OTR,advance:a,paymentReceived:0}));
+}
+function load(){try{const j=JSON.parse(localStorage.getItem(LS));if(j&&Array.isArray(j.entries))return j}catch(e){}return null}
+function store(s){try{localStorage.setItem(LS,JSON.stringify(s))}catch(e){}}
+const dur=e=>e.startTime==null?0:e.endTime-e.startTime;
+const autoOT=(s,e)=>Math.max(0,Math.round((e-s-STD)*2)/2);
+const dayPay=e=>e.startTime==null?0:(e.dailyWage||WAGE)+(+e.overtime||0)*(e.overtimeRate||OTR);
+function totals(list){
+ const w=list.filter(e=>e.startTime!=null);
+ const days=w.length,hours=w.reduce((a,e)=>a+dur(e),0),ot=w.reduce((a,e)=>a+(+e.overtime||0),0);
+ const base=w.reduce((a,e)=>a+(e.dailyWage||WAGE),0),otPay=w.reduce((a,e)=>a+(+e.overtime||0)*(e.overtimeRate||OTR),0);
+ const adv=list.reduce((a,e)=>a+(+e.advance||0),0),paid=list.reduce((a,e)=>a+(+e.paymentReceived||0),0);
+ return {days,hours,ot,base,otPay,earned:base+otPay,adv,paid,baki:base+otPay-adv-paid};
+}
+function upsert(list,date,fn){
+ const i=list.findIndex(e=>e.date===date);
+ const base=i>=0?{...list[i]}:{id:uid(),date,startTime:null,endTime:null,overtime:0,otExplicit:false,site:'',dailyWage:WAGE,overtimeRate:OTR,advance:0,paymentReceived:0};
+ const out=list.slice(),n=fn(base);if(i>=0)out[i]=n;else out.push(n);
+ return out.sort((a,b)=>a.date<b.date?-1:1);
+}
+const lastSite=list=>{for(let i=list.length-1;i>=0;i--)if(list[i].site)return list[i].site;return ''};
+
+/* ---------- speech parser (Hindi / Hinglish / Gujarati, code-mixed) ---------- */
+const SCRIPT={'आज':'aaj','कल':'kal','परसों':'parson','सुबह':'subah','सवेरे':'subah','शाम':'shaam','रात':'raat','दोपहर':'dopahar','बजे':'baje','बज':'baje','से':'se','तक':'tak','काम':'kaam','किया':'kiya','एडवांस':'advance','एडवान्स':'advance','उधार':'udhaar','मिला':'mila','मिले':'mila','मिली':'mila','दिए':'diye','दिये':'diye','दिया':'diya','रुपये':'rupaye','रुपए':'rupaye','रूपये':'rupaye','रुपया':'rupaye','घंटा':'ghanta','घंटे':'ghanta','ओवरटाइम':'overtime','हाँ':'haan','हां':'haan','हा':'haan','जी':'ji','नहीं':'nahi','नही':'nahi','बस':'bas','हो':'ho','गया':'gaya','हिसाब':'hisaab','कमाई':'kamai','कुल':'kul','टोटल':'total','कितनी':'kitni','कितना':'kitna','कितने':'kitne','बाकी':'baki','बाक़ी':'baki','गलत':'galat','ग़लत':'galat','आया':'aaya','पहुंचा':'aaya','निकला':'nikla','छुट्टी':'chhutti','पेमेंट':'payment','मज़दूरी':'mazdoori','मजदूरी':'mazdoori','पगार':'pagar','सैलरी':'pagar','महीने':'mahine','ठीक':'theek','सही':'sahi','बदलो':'badlo','खोलो':'kholo','डायरी':'diary','वाला':'wala','करो':'karo','सेव':'save','पूरी':'poori',
+ 'एक':'ek','दो':'do','तीन':'teen','चार':'char','पांच':'paanch','पाँच':'paanch','छह':'chhah','छः':'chhah','सात':'saat','आठ':'aath','नौ':'nau','दस':'das','ग्यारह':'gyarah','बारह':'barah','सौ':'sau','हज़ार':'hazaar','हजार':'hazaar','डेढ़':'dedh','ढाई':'dhai','साढ़े':'sadhe','पचास':'pachaas','बीस':'bees',
+ 'આજે':'aaj','આજ':'aaj','ગઈકાલે':'kal','કાલે':'kal','સવારે':'subah','સવાર':'subah','સાંજે':'shaam','સાંજ':'shaam','રાત્રે':'raat','બપોરે':'dopahar','વાગ્યે':'baje','વાગ્યા':'baje','વાગે':'baje','થી':'se','સુધી':'tak','કામ':'kaam','કર્યું':'kiya','ઉપાડ':'advance','એડવાન્સ':'advance','મળ્યા':'mila','મળ્યો':'mila','મળી':'mila','લીધો':'mila','લીધા':'mila','આપ્યા':'diye','રૂપિયા':'rupaye','કલાક':'ghanta','ઓવરટાઈમ':'overtime','હા':'haan','ના':'nahi','નહીં':'nahi','બસ':'bas','થઈ':'ho','ગયું':'gaya','હિસાબ':'hisaab','કમાણી':'kamai','બાકી':'baki','ખોટું':'galat','આવ્યો':'aaya','ગયો':'gaya','મજૂરી':'mazdoori','પગાર':'pagar','બરાબર':'theek','સાચું':'sahi','કેટલી':'kitni','કેટલા':'kitne','કેટલો':'kitna',
+ 'એક':'ek','બે':'be','ત્રણ':'tran','ચાર':'char','પાંચ':'paanch','છ':'chha','સાત':'saat','આઠ':'aath','નવ':'nav','દસ':'das','અગિયાર':'agiyar','બાર':'baar','સો':'sau','હજાર':'hazaar','દોઢ':'dedh','અઢી':'dhai','સાડા':'sadhe','પચાસ':'pachaas'};
+const ALIAS={saadhe:'sadhe',sade:'sadhe',saade:'sadhe',thi:'se',sudhi:'tak',sudi:'tak',vaage:'baje',vage:'baje',vagye:'baje',vagya:'baje',baj:'baje',clock:'baje',o:'',upad:'advance',upaad:'advance',adv:'advance',advans:'advance',advanced:'advance',edvance:'advance',udhar:'udhaar',aaje:'aaj',aje:'aaj',aj:'aaj',gaikale:'kal',gaikal:'kal',kale:'kal',kaal:'kal',kalak:'ghanta',kalaak:'ghanta',savare:'subah',savar:'subah',sawere:'subah',savere:'subah',subha:'subah',morning:'subah',sham:'shaam',saanje:'shaam',sanje:'shaam',evening:'shaam',bapore:'dopahar',afternoon:'dopahar',ratre:'raat',rat:'raat',night:'raat',ghante:'ghanta',ghanto:'ghanta',hours:'ghanta',hour:'ghanta',hr:'ghanta',hrs:'ghanta',rupees:'rupaye',rupee:'rupaye',rupaiye:'rupaye',rupiya:'rupaye',rupiye:'rupaye',rupay:'rupaye',rupye:'rupaye',rs:'rupaye',ha:'haan',han:'haan',haa:'haan',haanji:'haan',hanji:'haan',yes:'haan',ok:'haan',okay:'haan',thik:'theek',barabar:'theek',nai:'nahi',nahin:'nahi',no:'nahi',na:'nahi',majdoori:'mazdoori',mazduri:'mazdoori',majduri:'mazdoori',majuri:'mazdoori',wages:'mazdoori',pagaar:'pagar',salary:'pagar',hisab:'hisaab',hishab:'hisaab',baaki:'baki',bakki:'baki',pasun:'se',paryant:'tak',vajta:'baje',karyu:'kiya',kiye:'kiya',kia:'kiya',mile:'mila',mili:'mila',malya:'mila',lidho:'mila',lidha:'mila',aya:'aaya',aayaa:'aaya',aavyo:'aaya',gayo:'gaya',from:'',till:'tak',until:'tak'};
+const NUM={ek:1,one:1,do:2,two:2,be:2,teen:3,tin:3,three:3,tran:3,char:4,chaar:4,four:4,paanch:5,panch:5,five:5,chhah:6,chhe:6,che:6,cheh:6,chha:6,six:6,saat:7,sat:7,seven:7,aath:8,aat:8,eight:8,nau:9,nine:9,nav:9,das:10,dus:10,ten:10,gyarah:11,gyara:11,eleven:11,agiyar:11,barah:12,bara:12,baar:12,twelve:12,bees:20,twenty:20,vees:20,pachees:25,tees:30,thirty:30,chalis:40,chaalis:40,forty:40,pachaas:50,pachas:50,fifty:50};
+const MULT={sau:100,so:100,saw:100,sow:100,hundred:100,hazaar:1000,hazar:1000,hajar:1000,hajaar:1000,thousand:1000,k:1000};
+const FRAC={dedh:1.5,dhai:2.5,dhaai:2.5,adhai:2.5};
+const AMBIG=new Set(['do','be','che','chhe','sat','baar','bara','nav','tin','aat']);
+const NEXTCTX=new Set(['baje','tak','se','sau','hazaar','hazar','hajar','ghanta','rupaye','hundred','thousand','overtime','am','pm']);
+const PREVCTX=new Set(['se','tak','subah','shaam','raat','dopahar','advance','to']);
+const GUJW=new Set(['thi','sudhi','karyu','aaje','upad','upaad','che','chhe','lidho','lidha','malya','vaage','vagye','kalak','saanje','savare','gaikale','maru','mane','ketla','ketli','bapore','hato','aavyo']);
+
+function normalize(raw){
+ let t=String(raw||''),lang='hing';
+ if(/[઀-૿]/.test(t))lang='gu';else if(/[ऀ-ॿ]/.test(t))lang='hi';
+ t=t.replace(/[०-९]/g,c=>c.charCodeAt(0)-2406).replace(/[૦-૯]/g,c=>c.charCodeAt(0)-2790);
+ t=t.toLowerCase().replace(/(\d),(\d)/g,'$1$2').replace(/₹/g,' rupaye ').replace(/-/g,' - ').replace(/(\S)(થી)/g,'$1 $2');
+ t=t.replace(/(\d)([^\d\s:.])/g,'$1 $2').replace(/([^\d\s:.])(\d)/g,'$1 $2');
+ t=t.replace(/(\d)[.:](?!\d)/g,'$1 ').replace(/[,!?।|;"'“”‘’()\[\]…]/g,' ').replace(/(^|\s)[.:]+|[.:]+(?=\s|$)/g,' ');
+ const raw0=t.split(/\s+/).filter(Boolean);
+ if(lang==='hing'&&raw0.some(w=>GUJW.has(w)))lang='gu';
+ const toks=raw0.map(w=>SCRIPT[w]!=null?SCRIPT[w]:w).map(w=>ALIAS[w]!=null?ALIAS[w]:w).filter(Boolean);
+ const isD=w=>/^\d+(\.\d+)?$/.test(w||'');
+ const numOk=i=>{const w=toks[i];if(isD(w)||FRAC[w]!=null)return true;if(w==='sadhe')return i+1<toks.length&&numOk(i+1);
+  if(NUM[w]==null)return false;if(!AMBIG.has(w))return true;return PREVCTX.has(toks[i-1])||NEXTCTX.has(toks[i+1])||MULT[toks[i+1]]!=null||isD(toks[i-1])};
+ const out=[];let lowConf=false,i=0;
+ while(i<toks.length){
+  if(/^\d{1,2}[:.]\d{2}$/.test(toks[i])||!numOk(i)){out.push(toks[i]);i++;continue}
+  let total=0,cur=0,lastPlain=false,half=false,got=false;
+  while(i<toks.length){
+   const w=toks[i];
+   if(w==='sadhe'&&!got){half=true;i++;continue}
+   if(isD(w)){if(lastPlain)break;cur+=parseFloat(w);lastPlain=got=true;i++;continue}
+   if(FRAC[w]!=null&&!got){cur+=FRAC[w];lastPlain=got=true;i++;continue}
+   if(NUM[w]!=null&&(got?!lastPlain:numOk(i))){cur+=NUM[w];lastPlain=got=true;i++;continue}
+   if(MULT[w]!=null&&got){if(/^(so|saw|sow)$/.test(w)&&lang!=='gu')lowConf=true;const m=MULT[w];if(m===100)cur=(cur||1)*100;else{total+=(cur||1)*m;cur=0}lastPlain=false;i++;continue}
+   break;
+  }
+  if(!got){out.push(toks[i]);i++;continue}
+  let v=total+cur;if(half)v+=v>=1000?500:v>=100?50:0.5;
+  out.push(String(v));
+ }
+ return {s:out.join(' '),toks:out,lowConf,lang};
+}
+const MK='subah|dopahar|shaam|raat';
+const hm=x=>{if(/[:]/.test(x)||/\.\d\d$/.test(x)){const [a,b]=x.split(/[:.]/);return +a+(+b)/60}return parseFloat(x)};
+const mkOf=(m,ap)=>m||(ap==='am'?'subah':ap==='pm'?'shaam':null);
+function applyMk(h,mk,isEnd){
+ if(mk==='subah')return h>=12?h-12:h;
+ if(mk==='dopahar')return h<=5?h+12:h;
+ if(mk==='shaam')return h<12?h+12:h;
+ if(mk==='raat')return h>=6&&h<12?h+12:h===12?24:h<6?(isEnd?h+24:h):h;
+ return h;
+}
+function endFor(st,eh,emk){let v;if(emk){v=applyMk(eh,emk,true);if(v<=st)v+=24}else{v=eh;while(v<=st)v+=12}return v}
+function resolveRange(sh,smk,eh,emk){
+ if(sh>24||eh>24)return null;
+ if(smk){const st=applyMk(sh,smk,false);return {start:st,end:endFor(st,eh,emk)}}
+ const opt=a=>({start:a,end:endFor(a,eh,emk)});
+ if(!emk&&sh<12&&sh%12===eh%12)return {...opt(sh),amb:[opt(sh),opt(sh+12)]};
+ if(sh<5&&sh>0)return {...opt(sh+12),amb:[opt(sh),opt(sh+12)]};
+ return opt(sh);
+}
+function parse(text){
+ const N=normalize(text);let s=' '+N.s+' ';
+ const has=re=>new RegExp(' ('+re+') ').test(s);
+ const r={raw:text,s:N.s,lang:N.lang,intent:'unknown'};
+ const nt=N.toks.length;
+ if(nt<=6){if(has('nahi|galat|badlo|cancel|mat'))r.yn='no';else if(has('haan|theek|sahi|save|bilkul|correct|right|karo|ji'))r.yn='yes'}
+ if(has('kaamdiary|diary')&&has('kholo|khol|open|chalu')){r.intent='open';return r}
+ if(has('bas')||/^(aaj ka )?(kaam )?(ho gaya|khatam|done)( hai)?$/.test(N.s.trim())){r.intent='finish';return r}
+ const re1=new RegExp(` (?:(${MK}) )?(\\d{1,2}(?:[:.]\\d{1,2})?) (baje|am|pm)`);
+ let m;
+ if(has('galat|badal|badlo|nahi tha|asal|actually|change')&&has('kal|parson|aaj')&&(m=s.match(re1))){
+  const field=has('gaya|nikla|chhutti|chhuta|chala|end')&&!has('aaya|shuru|start')?'end':'start';
+  r.intent='correction';r.corr={day:has('parson')?-2:has('kal')?-1:0,field,h:hm(m[2]),mk:mkOf(m[1],m[3])};return r;
+ }
+ let ot=null;
+ m=s.match(/ (\d+(?:\.\d+)?) ghanta (?:ka |extra |ka extra )?(?:overtime|ot|extra|zyada|jyada|vadhare) /)||s.match(/ (?:overtime|ot) (?:bhi )?(\d+(?:\.\d+)?)(?: ghanta)? /);
+ if(m){ot=parseFloat(m[1]);s=s.replace(m[0],' ')}
+ const re=new RegExp(` (?:(${MK}) )?(\\d{1,2}(?:[:.]\\d{1,2})?)(?: baje)?(?: (am|pm))?(?: baje)? (?:se|to|-)(?: lekar)? (?:(${MK}) )?(\\d{1,2}(?:[:.]\\d{1,2})?)(?: (am|pm))?(?: baje)?(?: tak)? `);
+ m=s.match(re);
+ if(m){const tr=resolveRange(hm(m[2]),mkOf(m[1],m[3]),hm(m[5]),mkOf(m[4],m[6]));if(tr){r.times=tr;s=s.replace(m[0],' ')}}
+ const tk=s.trim().split(' ');let amount=null;
+ tk.forEach((w,i)=>{if(/^\d+(\.\d+)?$/.test(w)&&!/^(baje|ghanta|din|am|pm|tarikh)$/.test(tk[i+1]||'')){const v=parseFloat(w);if(v>=10&&(amount==null||v>amount))amount=v}});
+ const kind=has('advance|udhaar|peshgi')?'advance':has('mazdoori|pagar|payment|hafta|poori')?'payment':null;
+ const workW=has('kaam|kiya|duty|shift');
+ if(amount!=null)r.money={amount,kind,lowConf:N.lowConf,alt:amount>=100?Math.round(amount/10):amount*10};
+ if(r.times){r.intent='work';r.ot=ot;return r}
+ if(r.money){r.intent='money';return r}
+ if(has('hisaab|kamai|baki|total|kul|pending')||(has('kitna|kitni|kitne')&&has('paisa|paise|bana|hua|hui|mila'))){r.intent='hisaab';return r}
+ if(r.yn&&!workW){r.intent=r.yn;return r}
+ if(workW){r.intent='incomplete';return r}
+ if(has('advance')){r.intent='askAmount';return r}
+ return r;
+}
+
+/* ---------- icons ---------- */
+const IC={mic:'<rect x="9" y="2.5" width="6" height="12" rx="3" fill="currentColor" stroke="none"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3.5M8.5 21.5h7"/>',
+ pen:'<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>',rupee:'<path d="M6 4h12M6 9h12M14.5 20 7 13h2a4.5 4.5 0 0 0 0-9"/>',
+ book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Z"/><path d="M8 7h7M8 11h7"/>',home:'<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>',
+ list:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',speaker:'<path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
+ check:'<path d="m5 12 5 5L20 7"/>',play:'<path d="M7 5v14l12-7L7 5Z" fill="currentColor"/>',minus:'<path d="M5 12h14"/>',plus:'<path d="M12 5v14M5 12h14"/>',stop:'<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>'};
+const Icon=({n,s=28})=>html`<svg width=${s} height=${s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML=${{__html:IC[n]}}></svg>`;
+
+const DEMO=['KaamDiary kholo','Aaj subah 9 baje se shaam 6 baje tak kaam kiya, 1 ghanta overtime','Mujhe 500 rupaye advance mile hain','Is mahine meri total kamai kitni hui?','Kal wala galat hai, 8 baje aaya tha','Bas ho gaya','Aaj kaam kiya','Thekedaar ne paanch so rupaye diye','Aaj 9 se 9 kaam kiya','आज सुबह 8 बजे से शाम 5 बजे तक काम किया','Aaje 9 thi 6 kaam karyu, 200 upad lidho','Haan','__silence__'];
+
+/* ---------- Whisper (on-device speech-to-text, transformers.js) ---------- */
+const WHISPER_MODEL='onnx-community/whisper-small';
+const TJS='https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.web.min.js';
+const WORKER_SRC=`import {pipeline,env} from '${TJS}';
+env.allowLocalModels=false;
+let asr=null,loading=null;const files={};
+function load(){if(asr)return Promise.resolve(asr);
+ if(!loading)loading=pipeline('automatic-speech-recognition','${WHISPER_MODEL}',{dtype:'q8',device:'wasm',
+  progress_callback:p=>{if(p.status==='progress'&&p.total){files[p.file]=[p.loaded,p.total];let l=0,t=0;for(const k in files){l+=files[k][0];t+=files[k][1]}self.postMessage({type:'progress',pct:Math.round(l/t*100)})}}})
+  .then(a=>{asr=a;self.postMessage({type:'ready'});return a}).catch(e=>{loading=null;throw e});
+ return loading}
+self.onmessage=async e=>{const m=e.data;
+ try{if(m.type==='load'){await load();return}
+  if(m.type==='run'){const a=await load();const out=await a(m.audio,{language:m.language,task:'transcribe'});self.postMessage({type:'result',id:m.id,text:((out&&out.text)||'').trim()})}}
+ catch(err){self.postMessage({type:'error',id:m.id,error:String((err&&err.message)||err)})}};`;
+function makeWhisper(on){
+ let w=null;
+ const get=()=>{if(w)return w;const url=URL.createObjectURL(new Blob([WORKER_SRC],{type:'text/javascript'}));w=new Worker(url,{type:'module'});w.onmessage=e=>on(e.data);w.onerror=e=>on({type:'error',error:(e&&e.message)||'worker failed'});return w};
+ return {load:()=>get().postMessage({type:'load'}),run:(audio,language,id)=>get().postMessage({type:'run',audio,language,id},[audio.buffer])};
+}
+const HALLU=/^[\s.!।…]*(thank you|thanks for watching|thank you for watching|धन्यवाद|शुक्रिया|सब्सक्राइब|subscribe|music|\[[^\]]*\]|\([^)]*\))?[\s.!।…]*$/i;
+async function recordUtterance({onStart,onNoSpeech,isSpeaking,stopRef}){
+ const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
+ const AC=window.AudioContext||window.webkitAudioContext;
+ const ctx=new AC(),src=ctx.createMediaStreamSource(stream),an=ctx.createAnalyser();an.fftSize=1024;src.connect(an);
+ const buf=new Float32Array(an.fftSize),mr=new MediaRecorder(stream),chunks=[];
+ mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+ const stopped=new Promise(r=>{mr.onstop=r});
+ mr.start(200);onStart();
+ let t0=performance.now(),begin=t0,floor=1,n=0,voiced=false,lastV=0,warns=0;
+ await new Promise(resolve=>{
+  const iv=setInterval(()=>{
+   const done=()=>{clearInterval(iv);resolve()};
+   if(stopRef.stop)return done();
+   an.getFloatTimeDomainData(buf);let q=0;for(let i=0;i<buf.length;i++)q+=buf[i]*buf[i];
+   const rms=Math.sqrt(q/buf.length),now=performance.now();
+   if(n<5){floor=Math.min(floor,rms);n++;return}
+   const th=Math.max(0.02,floor*3);
+   if(rms>th&&!isSpeaking()){voiced=true;lastV=now}
+   if(voiced&&now-lastV>1300)return done();
+   if(!voiced&&now-t0>5000){warns++;if(warns>=3)return done();onNoSpeech();t0=now}
+   if(now-begin>25000)return done();
+  },100);
+ });
+ mr.stop();await stopped;stream.getTracks().forEach(x=>x.stop());try{ctx.close()}catch(e){}
+ if(!voiced||!chunks.length)return null;
+ const ab=await new Blob(chunks,{type:mr.mimeType||'audio/webm'}).arrayBuffer();
+ const dc=new AC({sampleRate:16000});const audio=await dc.decodeAudioData(ab);try{dc.close()}catch(e){}
+ return new Float32Array(audio.getChannelData(0));
+}
+
+/* ================= APP ================= */
+function App(){
+ const [st,setSt]=useState(()=>load()||{entries:seed(),lang:'hing'});
+ const L=st.lang,t=T[L];
+ const [screen,setScreen]=useState('home');
+ const [draft,setDraft]=useState(null);
+ const [ask,setAsk]=useState(null);
+ const [heard,setHeard]=useState('');
+ const [partial,setPartial]=useState('');
+ const [reply,setReply]=useState('');
+ const [mic,setMic]=useState('idle');
+ const [toast,setToast]=useState('');
+ const [edit,setEdit]=useState(null);
+ const [demo,setDemo]=useState(false);
+ const [online,setOnline]=useState(navigator.onLine!==false);
+ const [wload,setWload]=useState(null);
+ const E=useRef(st.entries);
+ const R=useRef({});R.current={lang:L,draft,ask,edit};
+ const G=useRef({dict:null,tts:null,rec:null,buf:'',got:false,sil:0,silT:0,endT:0,speaking:false,dictLang:true,dictBroken:false,webBroken:false,last:''});
+ const H=useRef({});
+
+ useEffect(()=>store(st),[st]);
+ useEffect(()=>{const on=()=>setOnline(true),off=()=>setOnline(false);addEventListener('online',on);addEventListener('offline',off);return()=>{removeEventListener('online',on);removeEventListener('offline',off)}},[]);
+ useEffect(()=>{if(!toast)return;const id=setTimeout(()=>setToast(''),2400);return()=>clearTimeout(id)},[toast]);
+
+ const setEntries=list=>{E.current=list;setSt(s=>({...s,entries:list}))};
+ const setLang=l=>{R.current.lang=l;setSt(s=>({...s,lang:l}))};
+
+ /* ----- voice out ----- */
+ function pickVoice(lg){const sy=window.speechSynthesis;if(!sy)return null;const vs=sy.getVoices()||[];const f=p=>vs.find(v=>(v.lang||'').toLowerCase().replace('_','-').startsWith(p));return lg==='gu'?f('gu'):(f('hi')||(lg==='hing'?f('en-in'):null))}
+ async function speakOut(text,lg){
+  const g=G.current;g.speaking=true;const done=()=>setTimeout(()=>{g.speaking=false},450);
+  const sy=window.speechSynthesis,v=pickVoice(lg);
+  if(sy&&v){try{sy.cancel();const u=new SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.rate=.95;u.onend=u.onerror=done;sy.speak(u);return}catch(e){}}
+  if(g.tts&&!(g.dict&&g.dict.active())){try{await g.tts.speak(text,{language:lg==='gu'?'gu':'hi'})}catch(e){}done();return}
+  if(sy){try{const u=new SpeechSynthesisUtterance(text);u.lang=lg==='gu'?'gu-IN':'hi-IN';u.onend=u.onerror=done;sy.speak(u);return}catch(e){}}
+  done();
+ }
+ function say(lg,key,...a){const txt=S[lg][key](...a);G.current.last=txt;setReply(txt);speakOut(txt,lg)}
+
+ /* ----- logic ----- */
+ function askQ(type,text,options,match,inline){
+  const o={type,text,options,inline,onVoice:p=>{const i=match(p);if(i===-2)return true;if(i<0)return false;options[i].act();return true}};
+  setAsk(o);R.current.ask=o;
+ }
+ const ynMatch=p=>['yes','no','unknown','finish'].includes(p.intent)?(p.yn==='yes'||p.intent==='finish'?0:p.yn==='no'?1:-1):-1;
+ function proceed(d,lg){
+  setAsk(null);
+  if(d.amb){const [a,b]=d.amb,la=tShort(a.start,lg),lb=tShort(b.start,lg);
+   askQ('amb',S[lg].amb(la,lb),[{label:la,tone:'b-brand',act:()=>proceed({...d,startTime:a.start,endTime:a.end,amb:null},lg)},{label:lb,tone:'b-brand',act:()=>proceed({...d,startTime:b.start,endTime:b.end,amb:null},lg)}],
+    p=>/subah/.test(p.s)?(a.start%24<12?0:1):/shaam|raat|dopahar/.test(p.s)?(a.start%24<12?1:0):-1);
+   say(lg,'amb',la,lb);return}
+  if(d.money&&d.money.lowConf){const {amount:a,alt:b}=d.money;
+   askQ('low',S[lg].low(a,b),[{label:'₹'+money(a),tone:'b-brand',act:()=>proceed({...d,money:{...d.money,lowConf:false}},lg)},{label:'₹'+money(b),tone:'b-brand',act:()=>proceed({...d,money:{...d.money,amount:b,lowConf:false}},lg)}],
+    p=>{const ns=(p.s.match(/\d+(\.\d+)?/g)||[]).map(Number);return ns.includes(b)?1:ns.includes(a)?0:p.yn==='yes'?0:p.yn==='no'?1:-1});
+   say(lg,'low',a,b);return}
+  if(d.money&&!d.money.kind){
+   askQ('kind',S[lg].kind(),[{label:T[lg].advance,tone:'b-bad',act:()=>proceed({...d,money:{...d.money,kind:'advance'}},lg)},{label:T[lg].mazdoori,tone:'b-ok',act:()=>proceed({...d,money:{...d.money,kind:'payment'}},lg)}],
+    p=>/advance|udhaar/.test(p.s)?0:/mazdoori|pagar|payment|poori|hafta/.test(p.s)?1:-1);
+   say(lg,'kind');return}
+  if(d.startTime==null){if(d.money)saveMoney(d.money,lg);return}
+  const ot=d.overtime!=null?d.overtime:autoOT(d.startTime,d.endTime);
+  const fd={...d,ot,otExplicit:d.overtime!=null};
+  setDraft(fd);R.current.draft=fd;setScreen('record');setEdit(null);
+  askQ('confirm','',[{act:()=>saveDraft(fd,lg)},{act:()=>openDraftEdit(fd)}],p=>p.intent==='finish'?-1:ynMatch(p),true);
+  say(lg,'confirm',dayWord(fd.date,lg),h12(fd.startTime),h12(fd.endTime),fH(fd.endTime-fd.startTime,lg),ot?fH(ot,lg):0,fd.money);
+ }
+ function saveDraft(d,lg,fin){
+  const list=upsert(E.current,d.date,e=>{e.startTime=d.startTime;e.endTime=d.endTime;e.overtime=d.ot;e.otExplicit=d.otExplicit;e.site=d.site||e.site;
+   if(d.money){if(d.money.kind==='payment')e.paymentReceived=(+e.paymentReceived||0)+d.money.amount;else e.advance=(+e.advance||0)+d.money.amount}return e});
+  setEntries(list);setDraft(null);R.current.draft=null;setAsk(null);setEdit(null);setToast(T[lg].savedOff);setScreen('home');
+  if(fin)say(lg,'finish');else say(lg,'saved',totals(list).baki,d.money);
+ }
+ function saveMoney(m,lg){
+  const list=upsert(E.current,TODAY(),e=>{if(m.kind==='payment')e.paymentReceived=(+e.paymentReceived||0)+m.amount;else e.advance=(+e.advance||0)+m.amount;return e});
+  setEntries(list);setAsk(null);setToast(T[lg].savedOff);
+  say(lg,m.kind==='payment'?'paySaved':'advSaved',m.amount,totals(list).baki);
+ }
+ function newDraft(p,lg){return {date:TODAY(),startTime:p.times?p.times.start:null,endTime:p.times?p.times.end:null,amb:p.times&&p.times.amb||null,overtime:p.ot!=null?p.ot:null,site:lastSite(E.current),money:p.money||null}}
+ function askTimes(lg){setScreen('record');askQ('times','',[],()=>-1,true);say(lg,'askTimes')}
+ function askAmount(lg){
+  const opts=[100,200,500,1000].map(a=>({label:'₹'+money(a),tone:'b-ghost',act:()=>saveMoney({amount:a,kind:'advance'},lg)}));
+  askQ('amt',S[lg].askAmt(),opts,p=>{if(!p.money)return -1;proceed({startTime:null,money:{...p.money,kind:p.money.kind||'advance'}},lg);return -2});
+  say(lg,'askAmt');
+ }
+ function openDraftEdit(d){setEdit({mode:'draft',e:{date:d.date,startTime:d.startTime,endTime:d.endTime,overtime:d.ot,site:d.site,advance:d.money&&d.money.kind!=='payment'?d.money.amount:0,paymentReceived:d.money&&d.money.kind==='payment'?d.money.amount:0},otTouched:d.otExplicit,del:false})}
+
+ function handle(text,conf){
+  if(text==='__silence__'){say(R.current.lang,'noSpeech');return}
+  const p=parse(text);if(conf!=null&&conf>0&&conf<0.6&&p.money)p.money.lowConf=true;
+  let lg=R.current.lang;if(p.lang!==lg&&!(p.lang==='hing'&&lg==='hi')){lg=p.lang;setLang(lg)}
+  setHeard(text);setPartial('');
+  const A=R.current.ask;
+  if(A){const r=A.onVoice(p);if(r)return;setAsk(null);R.current.ask=null}
+  const ed=R.current.edit;
+  if(ed&&(p.intent==='work'||p.intent==='money')){
+   const e={...ed.e};if(p.times){e.startTime=p.times.start;e.endTime=p.times.end;if(!ed.otTouched)e.overtime=autoOT(e.startTime,e.endTime)}
+   if(p.ot!=null)e.overtime=p.ot;if(p.money){if(p.money.kind==='payment')e.paymentReceived=p.money.amount;else e.advance=p.money.amount}
+   setEdit({...ed,e,otTouched:ed.otTouched||p.ot!=null});say(lg,'edited');return}
+  switch(p.intent){
+   case 'open':askQ('greet',S[lg].greet(),[{label:T[lg].yes,tone:'b-ok',act:()=>askTimes(lg)},{label:T[lg].no,tone:'b-ghost',act:()=>{setAsk(null);say(lg,'ok')}}],ynMatch);say(lg,'greet');return;
+   case 'work':case 'money':proceed(newDraft(p,lg),lg);return;
+   case 'incomplete':askTimes(lg);return;
+   case 'askAmount':askAmount(lg);return;
+   case 'hisaab':{setScreen('hisaab');const tt=totals(E.current);say(lg,'summary',tt,fH(tt.hours,lg));return}
+   case 'finish':{const d=R.current.draft;if(d)saveDraft(d,lg,true);else say(lg,'finish');return}
+   case 'yes':{const d=R.current.draft;if(d){saveDraft(d,lg);return}break}
+   case 'no':{const d=R.current.draft;if(d){openDraftEdit(d);return}break}
+   case 'correction':{
+    const c=p.corr,key=dkey(addDays(c.day)),e=E.current.find(x=>x.date===key&&x.startTime!=null),dw=c.day===0?T[lg].today:c.day===-1?T[lg].kal:dateFull(key,lg);
+    if(!e){say(lg,'noEntry',dw);return}
+    const f=c.field==='start'?'startTime':'endTime';
+    const nv=c.field==='start'?(c.mk?applyMk(c.h,c.mk,false):(c.h<5?c.h+12:c.h)):endFor(e.startTime,c.h,c.mk);
+    const apply=()=>{const list=upsert(E.current,key,x=>{x[f]=nv;if(!x.otExplicit)x.overtime=autoOT(x.startTime,x.endTime);return x});setEntries(list);setAsk(null);setToast(T[lg].savedOff);say(lg,'done')};
+    askQ('corr',S[lg].corr(dw,h12(e[f]),h12(nv)),[{label:T[lg].yes,tone:'b-ok',act:apply},{label:T[lg].no,tone:'b-ghost',act:()=>{setAsk(null);say(lg,'ok')}}],ynMatch);
+    say(lg,'corr',dw,h12(e[f]),h12(nv));return}
+  }
+  say(lg,'unk');
+ }
+ H.current={handle,say,speakOut};
+
+ /* ----- voice in ----- */
+ const isEcho=txt=>{const a=normalize(txt).toks,b=new Set(normalize(G.current.last).toks);if(a.length<3)return false;return a.filter(w=>b.has(w)).length/a.length>0.7};
+ function clearT(){const g=G.current;clearTimeout(g.silT);clearTimeout(g.endT)}
+ function armSilence(){const g=G.current;clearTimeout(g.silT);g.silT=setTimeout(()=>{if(g.got)return;g.sil++;if(g.sil>=3){stopListening();return}H.current.say(R.current.lang,'noSpeech');armSilence()},5000)}
+ function stopListening(){const g=G.current;clearT();if(g.wStop)g.wStop.stop=true;if(g.dict&&g.dict.active())g.dict.stop().catch(()=>{});if(g.rec)try{g.rec.stop()}catch(e){}}
+ useEffect(()=>{
+  let alive=true;const g=G.current;
+  if(window.claude&&window.claude.use){
+   window.claude.use('dictation').then(d=>{if(!alive||!d)return;g.dict=d;
+    d.onPartial(({text})=>{if(g.speaking||!text)return;g.got=true;setPartial(text);clearTimeout(g.endT)});
+    d.onFinal(({text})=>{if(g.speaking||!text||isEcho(text))return;g.got=true;g.buf+=' '+text;setPartial('');clearTimeout(g.endT);g.endT=setTimeout(()=>d.stop().catch(()=>{}),1300)});
+    d.onState(({state,reason})=>{
+     if(state==='listening'){setMic('listening');armSilence()}else if(state==='starting')setMic('listening');
+     else if(state==='idle'){setMic('idle');clearT();setPartial('');const txt=g.buf.trim();g.buf='';if(txt)H.current.handle(txt);
+      if(reason==='not_granted'){g.dictBroken=true}}
+    });
+   }).catch(()=>{});
+   window.claude.use('tts').then(x=>{if(alive&&x)g.tts=x}).catch(()=>{});
+  }
+  if(window.speechSynthesis){try{window.speechSynthesis.getVoices();window.speechSynthesis.onvoiceschanged=()=>{}}catch(e){}}
+  return()=>{alive=false};
+ },[]);
+ function noMic(){H.current.say(R.current.lang,'noMic');setDemo(true)}
+ function micTap(){
+  const g=G.current;
+  if(mic==='listening'){stopListening();return}
+  if(mic==='thinking')return;
+  try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}
+  g.got=false;g.sil=0;g.buf='';
+  if(g.dict&&!g.dictBroken){
+   const lg=R.current.lang,opt=g.dictLang?{language:lg==='gu'?'gu':'hi'}:undefined;
+   g.dict.start(opt).catch(e=>{const c=e&&e.code;if(c==='unavailable'&&opt){g.dictLang=false;H.current.say(R.current.lang,'again')}else if(c==='not_granted'||c==='unavailable'){g.dictBroken=true;noMic()}else if(c==='rate_limited'||c==='upstream_error')H.current.say(R.current.lang,'again')});
+   return}
+  if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder&&window.Worker&&!g.wBroken){
+   if(!g.whisper)g.whisper=makeWhisper(msg=>{
+    if(msg.type==='progress')setWload(p=>Math.max(p||0,msg.pct));
+    else if(msg.type==='ready'){g.wReady=true;setWload(null)}
+    else if(msg.type==='result'){if(msg.id!==g.wId)return;setMic('idle');const txt=msg.text;
+     if(!txt||HALLU.test(txt)||isEcho(txt)){H.current.say(R.current.lang,'noSpeech');return}H.current.handle(txt)}
+    else if(msg.type==='error'){console.error('Whisper:',msg.error);setMic('idle');setWload(null);g.wBroken=true;H.current.say(R.current.lang,'noMic');setDemo(true)}
+   });
+   if(!g.wReady){g.whisper.load();setWload(p=>p==null?0:p)}
+   g.wStop={stop:false};
+   recordUtterance({onStart:()=>{setMic('listening');setPartial('')},onNoSpeech:()=>H.current.say(R.current.lang,'noSpeech'),isSpeaking:()=>g.speaking,stopRef:g.wStop})
+    .then(audio=>{if(!audio){setMic('idle');return}setMic('thinking');g.wId=(g.wId||0)+1;g.whisper.run(audio,R.current.lang==='gu'?'gujarati':'hindi',g.wId)})
+    .catch(err=>{console.error('Mic:',err);setMic('idle');g.wBroken=true;if(err&&/NotAllowed|Security|NotFound/.test(err.name||''))noMic();else H.current.say(R.current.lang,'again')});
+   return}
+  const W=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(W&&!g.webBroken){
+   let rec;try{rec=new W()}catch(e){g.webBroken=true;noMic();return}
+   rec.lang=R.current.lang==='gu'?'gu-IN':'hi-IN';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
+   let fin='',conf=1,restarts=0;
+   rec.onstart=()=>{setMic('listening');armSilence()};
+   rec.onresult=ev=>{let it='';for(let i=ev.resultIndex;i<ev.results.length;i++){const x=ev.results[i];if(x.isFinal){fin+=' '+x[0].transcript;if(x[0].confidence)conf=Math.min(conf,x[0].confidence)}else it+=x[0].transcript}g.got=true;setPartial(it)};
+   rec.onerror=e=>{if(/not-allowed|service-not-allowed|audio-capture|network/.test(e.error)){g.webBroken=true;noMic()}};
+   rec.onend=()=>{const txt=fin.trim();if(txt&&!isEcho(txt)){clearT();setMic('idle');setPartial('');g.rec=null;H.current.handle(txt,conf);return}
+    if(!g.webBroken&&g.sil<3&&restarts<2){restarts++;try{rec.start();return}catch(e){}}clearT();setMic('idle');setPartial('');g.rec=null};
+   g.rec=rec;try{rec.start()}catch(e){g.webBroken=true;noMic()}
+   return}
+  noMic();
+ }
+ function act(fn){return()=>{try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}fn()}}
+
+ /* ----- derived ----- */
+ const entries=st.entries,tot=totals(entries),todayE=entries.find(e=>e.date===TODAY());
+ const now=new Date();
+ const listening=mic==='listening';
+ const micText=f=>html`${listening?t.micOn:mic==='thinking'?t.micThink:f}${wload!=null?html`<span className="chip c-brand" style=${{display:'flex',width:'fit-content',margin:'8px auto 0',fontSize:'16px'}}>Whisper: ${t.loading} ${wload}%</span>`:''}`;
+
+ const MicBig=({small})=>html`<button className=${'mic'+(small?' sm':'')+(listening?' on':'')} onClick=${micTap} aria-label=${listening?'Stop':t.micIdle}><${Icon} n=${listening?'stop':'mic'} s=${small?32:72}/></button>`;
+ const Bubbles=()=>(heard||partial||reply)?html`<div className="flex flex-col gap-2 w-full">
+   ${(partial||heard)&&html`<div className="bub me"><span className="lbl block" style=${{fontSize:'15px'}}>${partial?'…':''}</span>${partial||heard}</div>`}
+   ${reply&&html`<div className="bub app-say flex gap-2 items-start"><span className="flex-1">${reply}</span><button onClick=${()=>speakOut(reply,L)} className="t-brand shrink-0" aria-label="Phir se suno"><${Icon} n="speaker" s=${26}/></button></div>`}
+  </div>`:null;
+
+ /* ----- screens ----- */
+ const Home=()=>html`<div className="pad flex flex-col items-center gap-4 pt-2 pb-5">
+   <div className="flex flex-col items-center gap-3 pt-3 pb-1">
+    ${MicBig({})}
+    <div className="text-center font-extrabold mt-2" style=${{fontSize:'24px'}}>${micText(t.micIdle)}</div>
+   </div>
+   ${Bubbles()}
+   <div className="grid grid-cols-3 gap-3 w-full">
+    <button className="act" onClick=${act(()=>{setScreen('record');if(!draft){askQ('times','',[],()=>-1,true);say(L,'askTimes')}})}><span className="dot b-brand"><${Icon} n="pen"/></span>${t.kaam}</button>
+    <button className="act" onClick=${act(()=>askAmount(L))}><span className="dot b-bad"><${Icon} n="rupee"/></span>${t.adv}</button>
+    <button className="act" onClick=${act(()=>setScreen('hisaab'))}><span className="dot b-ok"><${Icon} n="book"/></span>${t.hisaab}</button>
+   </div>
+   <div className="card w-full p-4 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+    <span className="font-extrabold">${t.today}:</span>
+    <span className="font-bold">${todayE&&todayE.startTime!=null?dH(dur(todayE))+' '+t.hrs:t.notYet}</span>
+    ${todayE&&+todayE.advance>0&&html`<span className="font-bold t-bad money">${t.advance} ₹${money(todayE.advance)}</span>`}
+    <span className="font-extrabold t-ok money ml-auto" style=${{fontSize:'22px'}}>${t.baki} ₹${money(tot.baki)}</span>
+   </div>
+   <button className="btn b-ghost w-full" onClick=${()=>setDemo(true)}><${Icon} n="play" s=${22}/>${t.demo}</button>
+  </div>`;
+
+ const Row=({k,v,cls})=>html`<div className="row"><span className="lbl">${k}</span><span className=${'font-extrabold text-right '+(cls||'')} style=${{fontSize:'22px'}}>${v}</span></div>`;
+ const Record=()=>html`<div className="pad flex flex-col gap-4 pt-3 pb-6">
+   ${draft?html`
+    <h2 className="font-extrabold" style=${{fontSize:'32px',lineHeight:1.1}}>${t.confirmTitle}</h2>
+    <div className="card px-4 py-1">
+     <${Row} k=${t.date} v=${dayWord(draft.date,L)}/>
+     <${Row} k=${t.time} v=${tShort(draft.startTime,L)} – ${tShort(draft.endTime,L)}${draft.endTime>=24?' '+t.nextDay:''}/>
+     <${Row} k=${t.ghante} v=${dH(draft.endTime-draft.startTime)}/>
+     <${Row} k=${t.ot} v=${draft.ot?dH(draft.ot)+' '+t.hrs:'0'}/>
+     <${Row} k=${t.site} v=${draft.site||'—'}/>
+     ${draft.money&&html`<${Row} k=${draft.money.kind==='payment'?t.paid:t.advance} v=${'₹'+money(draft.money.amount)} cls=${draft.money.kind==='payment'?'t-ok':'t-bad'}/>`}
+    </div>
+    ${Bubbles()}
+    <button className="btn b-ok huge" onClick=${act(()=>saveDraft(draft,L))}><${Icon} n="check" s=${34}/>${t.yesSave}</button>
+    <button className="btn b-warn" onClick=${act(()=>openDraftEdit(draft))}><${Icon} n="pen"/>${t.change}</button>`
+   :html`
+    <h2 className="font-extrabold" style=${{fontSize:'32px',lineHeight:1.1}}>${t.recTitle}</h2>
+    ${todayE&&todayE.startTime!=null&&html`<div className="card p-4 flex items-center justify-between gap-3"><span><span className="lbl block">${t.already}</span><span className="font-extrabold">${tShort(todayE.startTime,L)} – ${tShort(todayE.endTime,L)}</span></span><button className="btn b-warn" style=${{minHeight:'56px'}} onClick=${()=>setEdit({mode:'entry',e:{...todayE},otTouched:!!todayE.otExplicit,del:false})}>${t.edit}</button></div>`}
+    <div className="flex flex-col items-center gap-3 py-2">${MicBig({})}<div className="font-extrabold text-center" style=${{fontSize:'22px'}}>${micText(t.recHint)}</div></div>
+    ${Bubbles()}
+    <div className="lbl text-center">${t.orTap}</div>
+    <div className="grid grid-cols-2 gap-3">
+     ${[[9,18],[8,18],[9,17],[8,17]].map(([s,e])=>html`<button key=${s+'-'+e} className="btn b-ghost" style=${{minHeight:'76px',fontSize:'24px'}} onClick=${act(()=>proceed({date:TODAY(),startTime:s,endTime:e,overtime:null,site:lastSite(E.current),money:null},L))}>${h12(s)} – ${h12(e)}</button>`)}
+    </div>
+    <button className="btn b-ghost" onClick=${()=>setDemo(true)}><${Icon} n="play" s=${22}/>${t.demo}</button>`}
+  </div>`;
+
+ const EntryLine=({e})=>html`<div className="row">
+   <div className="min-w-0">
+    <div className="font-extrabold" style=${{fontSize:'21px'}}>${dayLabel(e.date,L)}</div>
+    <div className="t-mute" style=${{fontSize:'18px'}}>${e.startTime!=null?`${h12(e.startTime)} – ${h12(e.endTime)} · ${dH(dur(e))} ${t.hrs}`:t.noWork}</div>
+    <div className="flex flex-wrap gap-2 mt-1">
+     ${+e.overtime>0&&html`<span className="chip c-brand">OT ${dH(e.overtime)}</span>`}
+     ${+e.advance>0&&html`<span className="chip c-bad">${t.advance} ₹${money(e.advance)}</span>`}
+     ${+e.paymentReceived>0&&html`<span className="chip c-ok">${t.paid} ₹${money(e.paymentReceived)}</span>`}
+    </div>
+   </div>
+   <div className="font-extrabold money text-right" style=${{fontSize:'22px'}}>₹${money(dayPay(e))}</div>
+  </div>`;
+
+ const Hisaab=()=>html`<div className="pad flex flex-col gap-4 pt-3 pb-28">
+   <h2 className="font-extrabold" style=${{fontSize:'32px',lineHeight:1.1}}>${t.month}</h2>
+   <div className="grid grid-cols-2 gap-3">
+    <div className="tile"><div className="lbl">${t.din}</div><div className="num">${tot.days}</div></div>
+    <div className="tile"><div className="lbl">${t.ghante}</div><div className="num">${dH(tot.hours)}</div></div>
+    <div className="tile"><div className="lbl">${t.kamai}</div><div className="num">₹${money(tot.earned)}</div></div>
+    <div className="tile" style=${{background:'var(--okbg)'}}><div className="lbl t-ok">${t.baki}</div><div className="num t-ok">₹${money(tot.baki)}</div></div>
+   </div>
+   <div className="flex gap-3">
+    <div className="tile flex-1" style=${{background:'var(--badbg)'}}><div className="lbl t-bad">${t.advance}</div><div className="font-extrabold t-bad money" style=${{fontSize:'28px'}}>₹${money(tot.adv)}</div></div>
+    <div className="tile flex-1"><div className="lbl">${t.paid}</div><div className="font-extrabold money" style=${{fontSize:'28px'}}>₹${money(tot.paid)}</div></div>
+   </div>
+   <button className="btn b-brand huge" onClick=${()=>{const lg=R.current.lang;say(lg,'summary',tot,fH(tot.hours,lg))}}><${Icon} n="speaker" s=${34}/>${t.sunao}</button>
+   ${Bubbles()}
+   <div className="card px-4 py-2">
+    <div className="font-extrabold pt-2">${t.calc}</div>
+    <div className="row"><span>${tot.days} ${t.din.toLowerCase()} × ₹${WAGE}</span><span className="font-bold money">₹${money(tot.base)}</span></div>
+    <div className="row"><span>${t.ot} ${dH(tot.ot)} × ₹${OTR}</span><span className="font-bold money">+ ₹${money(tot.otPay)}</span></div>
+    <div className="row"><span>${t.advance}</span><span className="font-bold t-bad money">− ₹${money(tot.adv)}</span></div>
+    <div className="row"><span>${t.paid}</span><span className="font-bold money">− ₹${money(tot.paid)}</span></div>
+    <div className="row"><span className="font-extrabold">${t.baki}</span><span className="font-extrabold t-ok money" style=${{fontSize:'24px'}}>₹${money(tot.baki)}</span></div>
+   </div>
+   <div>
+    <div className="font-extrabold" style=${{fontSize:'22px'}}>${t.last7}</div>
+    <div className="card px-4 mt-2">${entries.slice(-7).reverse().map(e=>html`<${EntryLine} key=${e.id} e=${e}/>`)}</div>
+   </div>
+  </div>`;
+
+ const History=()=>html`<div className="pad flex flex-col gap-3 pt-3 pb-28">
+   <h2 className="font-extrabold" style=${{fontSize:'32px',lineHeight:1.1}}>${t.navHist}</h2>
+   ${Bubbles()}
+   ${entries.slice().reverse().map(e=>html`<div key=${e.id} className="card p-4 flex items-center gap-3">
+     <div className="flex-1 min-w-0">
+      <div className="flex justify-between gap-2"><span className="font-extrabold" style=${{fontSize:'22px'}}>${dayLabel(e.date,L)}</span><span className="font-extrabold money" style=${{fontSize:'22px'}}>₹${money(dayPay(e))}</span></div>
+      <div className="t-mute">${e.startTime!=null?`${tShort(e.startTime,L)} – ${tShort(e.endTime,L)} · ${dH(dur(e))} ${t.hrs}`:t.noWork}</div>
+      <div className="flex flex-wrap gap-2 mt-1">
+       ${+e.overtime>0&&html`<span className="chip c-brand">OT ${dH(e.overtime)}</span>`}
+       ${+e.advance>0&&html`<span className="chip c-bad">${t.advance} ₹${money(e.advance)}</span>`}
+       ${+e.paymentReceived>0&&html`<span className="chip c-ok">${t.paid} ₹${money(e.paymentReceived)}</span>`}
+      </div>
+     </div>
+     <button className="btn b-warn shrink-0" style=${{minHeight:'60px',padding:'8px 16px'}} onClick=${()=>setEdit({mode:'entry',e:{...e},otTouched:!!e.otExplicit,del:false})}>${t.edit}</button>
+    </div>`)}
+   <button className="btn b-ghost mt-2" onClick=${()=>{const s=seed();setEntries(s);setDraft(null);setAsk(null);setHeard('');setReply('');setToast(t.savedOff)}}>${t.reset}</button>
+  </div>`;
+
+ /* ----- edit sheet ----- */
+ function EditSheet(){
+  const ed=edit,e=ed.e;
+  const up=patch=>setEdit({...ed,...patch,e:{...e,...(patch.e||{})}});
+  const setTimes=(s,en)=>{if(en-s<1||en-s>20||s<0||s>23.5)return;const ne={startTime:s,endTime:en};if(!ed.otTouched)ne.overtime=autoOT(s,en);up({e:ne})};
+  const sites=[...new Set(E.current.map(x=>x.site).filter(Boolean))];
+  const save=()=>{
+   if(ed.mode==='draft'){const d=R.current.draft||{};const m=+e.paymentReceived>0?{amount:+e.paymentReceived,kind:'payment'}:+e.advance>0?{amount:+e.advance,kind:'advance'}:null;
+    saveDraft({...d,date:e.date,startTime:e.startTime,endTime:e.endTime,ot:+e.overtime||0,otExplicit:ed.otTouched,site:e.site,money:m},L);return}
+   const list=upsert(E.current,e.date,x=>({...x,...e,otExplicit:ed.otTouched}));setEntries(list);setEdit(null);setToast(t.savedOff);say(L,'saved',totals(list).baki);
+  };
+  const remove=()=>{if(!ed.del){up({del:true});return}setEntries(E.current.filter(x=>x.date!==e.date));setEdit(null);setToast(t.savedOff)};
+  const Step=({label,val,onM,onP,cls})=>html`<div><div className="lbl mb-1">${label}</div><div className="step"><button onClick=${onM} aria-label=${t.minus}><${Icon} n="minus" s=${30}/></button><div className=${'v '+(cls||'')}>${val}</div><button onClick=${onP} aria-label="+"><${Icon} n="plus" s=${30}/></button></div></div>`;
+  return html`<div className="scrim" onClick=${ev=>{if(ev.target===ev.currentTarget)setEdit(null)}}><div className="sheet flex flex-col gap-4" role="dialog" aria-modal="true">
+   <div className="grab"></div>
+   <div className="flex items-center justify-between gap-3">
+    <div><div className="lbl">${t.edit}</div><div className="font-extrabold" style=${{fontSize:'28px',lineHeight:1.1}}>${dayWord(e.date,L)}</div></div>
+    <div className="flex flex-col items-center gap-1">${MicBig({small:true})}<span className="lbl" style=${{fontSize:'15px'}}>${t.orSay}</span></div>
+   </div>
+   ${(partial||reply)&&html`<div className="bub app-say">${partial||reply}</div>`}
+   ${e.startTime!=null?html`
+    <${Step} label=${t.start} val=${tShort(e.startTime,L)} onM=${()=>setTimes(e.startTime-.5,e.endTime)} onP=${()=>setTimes(e.startTime+.5,e.endTime)}/>
+    <${Step} label=${t.end} val=${tShort(e.endTime,L)} onM=${()=>setTimes(e.startTime,e.endTime-.5)} onP=${()=>setTimes(e.startTime,e.endTime+.5)}/>
+    <${Step} label=${t.ot+' ('+t.hrs+')'} val=${dH(+e.overtime||0)} onM=${()=>up({otTouched:true,e:{overtime:Math.max(0,(+e.overtime||0)-.5)}})} onP=${()=>up({otTouched:true,e:{overtime:Math.min(8,(+e.overtime||0)+.5)}})}/>`
+   :html`<div className="card p-4 flex items-center justify-between gap-3"><span className="font-bold">${t.noWork}</span><button className="btn b-brand" style=${{minHeight:'56px'}} onClick=${()=>up({e:{startTime:9,endTime:18,overtime:0}})}>${t.addWork}</button></div>`}
+   <${Step} label=${t.advance} cls="t-bad" val=${'₹'+money(+e.advance||0)} onM=${()=>up({e:{advance:Math.max(0,(+e.advance||0)-100)}})} onP=${()=>up({e:{advance:(+e.advance||0)+100}})}/>
+   <${Step} label=${t.paid} cls="t-ok" val=${'₹'+money(+e.paymentReceived||0)} onM=${()=>up({e:{paymentReceived:Math.max(0,(+e.paymentReceived||0)-500)}})} onP=${()=>up({e:{paymentReceived:(+e.paymentReceived||0)+500}})}/>
+   ${sites.length>0&&html`<div><div className="lbl mb-1">${t.site}</div><div className="flex flex-wrap gap-2">${sites.map(s=>html`<button key=${s} className=${'btn '+(e.site===s?'b-brand':'b-ghost')} style=${{minHeight:'52px',fontSize:'18px'}} onClick=${()=>up({e:{site:s}})}>${s}</button>`)}</div></div>`}
+   <button className="btn b-ok huge" onClick=${save}><${Icon} n="check" s=${34}/>${t.save}</button>
+   <div className="grid grid-cols-2 gap-3">
+    <button className="btn b-ghost" onClick=${()=>setEdit(null)}>${t.back}</button>
+    ${ed.mode==='entry'?html`<button className=${'btn '+(ed.del?'b-bad':'b-ghost')} onClick=${remove}>${ed.del?t.delSure:t.del}</button>`:html`<span></span>`}
+   </div>
+  </div></div>`;
+ }
+
+ const AskSheet=()=>html`<div className="scrim"><div className="sheet flex flex-col gap-4" role="dialog" aria-modal="true">
+   <div className="grab"></div>
+   <div className="font-extrabold" style=${{fontSize:'30px',lineHeight:1.15}}>${ask.text}</div>
+   ${partial&&html`<div className="bub me">${partial}</div>`}
+   <div className=${'grid gap-3 '+(ask.options.length>2?'grid-cols-2':'grid-cols-2')}>
+    ${ask.options.map((o,i)=>html`<button key=${i} className=${'btn huge '+(o.tone||'b-brand')} onClick=${act(()=>{setAsk(null);R.current.ask=null;setHeard(o.label);o.act()})}>${o.label}</button>`)}
+   </div>
+   <div className="flex items-center justify-center gap-4 pt-1">${MicBig({small:true})}<span className="font-bold" style=${{fontSize:'20px'}}>${micText(t.orSay)}</span></div>
+   <button className="btn b-ghost" style=${{minHeight:'56px'}} onClick=${()=>{setAsk(null);R.current.ask=null}}>${t.back}</button>
+  </div></div>`;
+
+ const DemoSheet=()=>html`<div className="scrim" onClick=${ev=>{if(ev.target===ev.currentTarget)setDemo(false)}}><div className="sheet flex flex-col gap-2" role="dialog" aria-modal="true">
+   <div className="grab"></div>
+   <div className="font-extrabold mb-1" style=${{fontSize:'24px'}}>${t.demoTitle}</div>
+   ${DEMO.map((d,i)=>html`<button key=${i} className="btn b-ghost" style=${{justifyContent:'flex-start',textAlign:'left',minHeight:'60px',fontSize:'19px',fontWeight:600}} onClick=${act(()=>{setDemo(false);if(d==='__silence__'){setHeard('');H.current.handle(d)}else H.current.handle(d)})}><span className="t-brand shrink-0"><${Icon} n="play" s=${20}/></span><span>${d==='__silence__'?t.chup:'"'+d+'"'}</span></button>`)}
+   <button className="btn b-brand mt-2" onClick=${()=>setDemo(false)}>${t.back}</button>
+  </div></div>`;
+
+ return html`<div className="app">
+  <header className="pad pt-3 pb-3" style=${{paddingTop:'calc(12px + env(safe-area-inset-top,0px))'}}>
+   <div className="seg" role="group" aria-label="Bhasha">
+    ${[['hi','हिंदी'],['hing','Hinglish'],['gu','ગુજરાતી']].map(([k,l])=>html`<button key=${k} className=${L===k?'on':''} aria-pressed=${L===k} onClick=${()=>setLang(k)}>${l}</button>`)}
+   </div>
+   <div className="flex items-end justify-between gap-3 mt-3">
+    <div className="min-w-0">
+     <div className="lbl">${WEEK[L][now.getDay()]}${!online?html` · <span className="chip c-bad" style=${{fontSize:'15px'}}>${t.offline}</span>`:''}</div>
+     <div className="font-extrabold" style=${{fontSize:'clamp(30px,9vw,38px)',lineHeight:1.05,letterSpacing:'-.02em'}}>${now.getDate()} ${MONTHS[L][now.getMonth()]}</div>
+    </div>
+    <div className="flex items-center gap-2 shrink-0">
+     <span className="font-extrabold" style=${{fontSize:'22px'}}>${t.name}</span>
+     <span className="dot b-brand font-extrabold" style=${{fontSize:'22px'}}>${t.init}</span>
+    </div>
+   </div>
+  </header>
+  <main className="flex-1">
+   ${screen==='home'&&Home()}
+   ${screen==='record'&&Record()}
+   ${screen==='hisaab'&&Hisaab()}
+   ${screen==='history'&&History()}
+  </main>
+  ${(screen==='hisaab'||screen==='history')&&!edit&&!(ask&&!ask.inline)&&html`<div className="fab">${MicBig({small:true})}</div>`}
+  <nav className="nav">
+   <button className=${screen==='home'||screen==='record'?'cur':''} onClick=${()=>setScreen('home')}><${Icon} n="home"/>${t.navHome}</button>
+   <button className=${screen==='hisaab'?'cur':''} onClick=${()=>setScreen('hisaab')}><${Icon} n="book"/>${t.navHisaab}</button>
+   <button className=${screen==='history'?'cur':''} onClick=${()=>setScreen('history')}><${Icon} n="list"/>${t.navHist}</button>
+  </nav>
+  ${ask&&!ask.inline&&!edit&&AskSheet()}
+  ${edit&&EditSheet()}
+  ${demo&&DemoSheet()}
+  ${toast&&html`<div className="toast" role="status"><${Icon} n="check" s=${22}/>${toast}</div>`}
+ </div>`;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
+})();
+</script>
+
+</body></html>
